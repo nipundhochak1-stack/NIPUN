@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>MERI BABY MERESE NARAZ HAI? | KYA AAP MANOGE?</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* prevent accidental text selection on buttons */
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #ff9a9e 0%, #fad0c4 50%, #fad0c4 100%);
+      font-family: 'Segoe UI', 'Quicksand', system-ui, -apple-system, 'Pacifico', cursive, 'Comic Neue', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    /* main valentine card container */
+    .valentine-container {
+      background: rgba(255, 245, 240, 0.92);
+      backdrop-filter: blur(3px);
+      border-radius: 80px 80px 80px 60px;
+      box-shadow: 0 30px 40px rgba(0, 0, 0, 0.25), inset 0 1px 4px rgba(255,255,200,0.8);
+      padding: 2rem 2.5rem;
+      text-align: center;
+      width: 90%;
+      max-width: 550px;
+      transition: all 0.2s ease;
+      border: 2px solid #ff4d6d;
+      z-index: 20;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      background: linear-gradient(135deg, #d9042e, #ff6f91);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      margin-bottom: 0.5rem;
+      text-shadow: 2px 2px 12px rgba(255,80,100,0.3);
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      color: #b13e5c;
+      font-weight: 600;
+      margin-bottom: 2rem;
+      background: #fff0f3;
+      display: inline-block;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+    }
+
+    .question {
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: #a51c3a;
+      margin: 20px 0 30px;
+      font-family: 'Pacifico', cursive;
+    }
+
+    .heart-icon {
+      font-size: 3rem;
+      animation: pulse 1.2s infinite;
+      display: inline-block;
+    }
+
+    /* button area */
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 15px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    .btn {
+      border: none;
+      font-size: 1.9rem;
+      font-weight: bold;
+      padding: 12px 32px;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      letter-spacing: 2px;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.15);
+      transform: translateY(-2px);
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+    }
+
+    .btn-yes {
+      background-color: #ff4d6d;
+      color: white;
+      border: 1px solid #ffb3c1;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+
+    .btn-yes:hover {
+      background-color: #ff1e47;
+      transform: scale(1.02);
+      box-shadow: 0 10px 18px rgba(255, 30, 70, 0.4);
+    }
+
+    /* NO button — special moving & uncanny */
+    .btn-no {
+      background-color: #4b2f3a;
+      color: #ffe3e8;
+      border: 1px solid #ad6a7c;
+      position: relative;
+      transition: top 0.2s ease, left 0.2s ease, right 0.2s ease, bottom 0.2s ease;
+      cursor: default;
+      box-shadow: 0 8px 0 #2c1a22;
+    }
+
+    /* fake unclickable + moving effect: we disable pointer-events and use JS movement */
+    .btn-no {
+      pointer-events: none;   /* makes it NOT clickable */
+      cursor: default;
+      filter: grayscale(0.1);
+    }
+
+    /* moving animation will be handled by JS absolute positioning inside relative container? 
+       we make .buttons relative, and .btn-no absolute to move freely without breaking layout?
+       But careful, we don't want to overlap too weirdly — we'll move it inside .buttons with absolute positioning 
+       while keeping Yes button stable. For that, .buttons must have position: relative, and .btn-no absolute.
+       BUT also need to keep it visible and not cover Yes completely. We'll set its position absolute and update left/top.
+       The initial position will be next to Yes as if inline, but after first render we'll set absolute. 
+       Simpler: clone? no — we will dynamically manage noButton style. Since it's absolute, we need to set initial offset.
+       For UX: we will initially place it relative to buttons container, then on page load & on hover of Yes? 
+       Actually requirement: "NO BUTTON IS NOT CLICKABLE THAT WILL MOVE AROUND." It should move around randomly, maybe also on hover or periodically.
+       Let's make it move randomly every 0.5 seconds, also when mouse moves near? for fun: also moves when you try to approach. 
+       But must remain non-clickable: pointer-events: none already. 
+       We'll create setInterval to change its position randomly within the buttons container bounds respecting edges.
+    */
+
+    /* success message area */
+    .response-message {
+      margin-top: 30px;
+      background: #ffe6ed;
+      border-radius: 60px;
+      padding: 12px 18px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #c41e3a;
+      transition: all 0.3s;
+      border-left: 8px solid #ff4d6d;
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    .show-message {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* balloon canvas & floating decorations */
+    .balloon-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* floating hearts & confetti style (css only extra) */
+    .floating-heart {
+      position: fixed;
+      font-size: 1.3rem;
+      pointer-events: none;
+      animation: floatUp 6s linear forwards;
+      z-index: 10;
+      opacity: 0.8;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-20vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); text-shadow: 0 0 0 rgba(255,0,0,0); }
+      50% { transform: scale(1.2); text-shadow: 0 0 12px #ff4d6d; }
+      100% { transform: scale(1); text-shadow: 0 0 0 rgba(255,0,0,0); }
+    }
+
+    /* additional cute footer */
+    .footer {
+      margin-top: 28px;
+      font-size: 0.75rem;
+      color: #c28292;
+    }
+
+    /* ensure button container has enough height for absolute movement */
+    .buttons {
+      position: relative;
+      min-height: 100px;
+    }
+
+    .btn-yes {
+      position: relative;
+      z-index: 12;
+      transition: transform 0.1s;
+    }
+
+    /* no button absolute */
+    .btn-no {
+      position: absolute;
+      z-index: 12;
+      transition: all 0.18s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      white-space: nowrap;
+    }
+
+    /* responsive */
+    @media (max-width: 520px) {
+      .valentine-container { padding: 1.5rem; }
+      .btn { font-size: 1.3rem; padding: 8px 22px; }
+      .question { font-size: 1.5rem; }
+      h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="valentine-container">
+  <div class="heart-icon">❤️‍🔥❤️</div>
+  <h1>🥰I LOVE YOU HUMARE MUMMY PAPA KI BAHU🥰</h1>
+  <div class="subtitle">✨ MERI JAAN MERESE NAARAZ HAI? ✨</div>
+  <div class="question">KYA MAI AAPKO MANALUN?</div>
+
+  <div class="buttons" id="buttonArea">
+    <button class="btn btn-yes" id="yesButton">💖 YES 💖</button>
+    <button class="btn btn-no" id="noButton">😭 NO 😭</button>
+  </div>
+
+  <div class="response-message" id="responseMsg">
+    💌 Yay! You made my heart explode! 💘
+  </div>
+  <div class="footer">💕 Love is in the air 💕</div>
+</div>
+
+<!-- balloon canvas for extra floating balloons (SVG style drawn) -->
+<canvas id="balloonCanvas" class="balloon-canvas" width="800" height="800"></canvas>
+
+<script>
+  (function() {
+    // ---------- BALLOONS: draw animated floating balloons ----------
+    const canvas = document.getElementById('balloonCanvas');
+    let ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let balloons = [];
+
+    class Balloon {
+      constructor(x, y, radius, color, speedY, sway) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.speedY = speedY;
+        this.sway = sway;
+        this.phase = Math.random() * Math.PI * 2;
+        this.stringOffset = radius * 0.8;
+      }
+      draw(ctx) {
+        ctx.save();
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = "rgba(0,0,0,0.2)";
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.strokeStyle = "#b34e6e";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        // draw knot triangle
+        ctx.moveTo(this.x - 4, this.y + this.radius - 2);
+        ctx.lineTo(this.x, this.y + this.radius + 6);
+        ctx.lineTo(this.x + 4, this.y + this.radius - 2);
+        ctx.fillStyle = "#ac6f7c";
+        ctx.fill();
+        // string
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y + this.radius);
+        ctx.lineTo(this.x, this.y + this.radius + 18);
+        ctx.strokeStyle = "#7a4c5c";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        // highlight
+        ctx.beginPath();
+        ctx.arc(this.x - 3, this.y - 3, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,240,0.4)";
+        ctx.fill();
+        ctx.restore();
+      }
+      update() {
+        this.y -= this.speedY;
+        this.x += Math.sin(this.phase) * this.sway;
+        this.phase += 0.03;
+        // reset when off screen bottom or top
+        if (this.y + this.radius < -50) {
+          this.y = height + this.radius + 30;
+          this.x = Math.random() * width;
+          this.speedY = 0.5 + Math.random() * 1.2;
+        }
+        if (this.y - this.radius > height + 100) {
+          this.y = -30;
+          this.x = Math.random() * width;
+        }
+        // wrap horizontal gently
+        if (this.x + this.radius < 0) this.x = width + this.radius;
+        if (this.x - this.radius > width) this.x = -this.radius;
+      }
+    }
+
+    function initBalloons() {
+      balloons = [];
+      const colors = ["#FFB7C5", "#FF6F91", "#FFC3D0", "#FF9EB5", "#FFB3BA", "#FFA5B9", "#ff4d6d", "#ff8da1"];
+      for (let i = 0; i < 20; i++) {
+        let radius = 22 + Math.random() * 18;
+        let x = Math.random() * width;
+        let y = Math.random() * height * 1.2;
+        let color = colors[Math.floor(Math.random() * colors.length)];
+        let speedY = 0.4 + Math.random() * 1.3;
+        let sway = 0.2 + Math.random() * 0.6;
+        balloons.push(new Balloon(x, y, radius, color, speedY, sway));
+      }
+    }
+
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      initBalloons();
+    }
+
+    function animateBalloons() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      for (let b of balloons) {
+        b.update();
+        b.draw(ctx);
+      }
+      requestAnimationFrame(animateBalloons);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+    resizeCanvas();
+    animateBalloons();
+
+    // ---------------- NO BUTTON MOVEMENT LOGIC (unclickable, moves around) ----------------
+    const noBtn = document.getElementById('noButton');
+    const buttonsContainer = document.getElementById('buttonArea');
+    const yesBtn = document.getElementById('yesButton');
+    const responseDiv = document.getElementById('responseMsg');
+
+    // ensure NO button is not clickable already via CSS pointer-events:none
+    // but also we can double ensure with JS (prevent any default)
+    noBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      return false;
+    });
+    noBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    // also disable any focus
+    noBtn.setAttribute('disabled', 'disabled');  // but style still looks, but we keep style consistent
+    noBtn.style.opacity = '0.9';
+    // BUT we also want it to be draggable? No, just moving.
+
+    // movement boundaries: relative to buttons container. We'll move noBtn within container with absolute positioning.
+    // initial position after layout: we set to default static? Actually we need to read the initial natural position and set absolute offset.
+    // Since we've applied absolute in CSS, we must set left/top based on original position.
+    // We'll capture the initial bounding rect relative to container and set left/top accordingly.
+    function initNoButtonPosition() {
+      // Force the button to be absolute but we need initial coordinates: temporarily reset to static? no, better: 
+      // get container and noBtn original position if not absolute? But we applied .btn-no absolute, so it will be at (0,0) relative to container.
+      // We need to initially place it near the YES button: we want it to be on right side.
+      // default: I will set left: auto, right: 0? but we want consistent start: set left to 70%? better compute.
+      const containerRect = buttonsContainer.getBoundingClientRect();
+      const yesRect = yesBtn.getBoundingClientRect();
+      // desired initial noBtn left = (yesRect.right - containerRect.left + 20) px? But better: place at a nice spot.
+      let desiredLeft = (yesRect.right - containerRect.left) + 25;
+      let desiredTop = (yesRect.top - containerRect.top);
+      // ensure inside container
+      if (desiredLeft + noBtn.offsetWidth > containerRect.width) {
+        desiredLeft = containerRect.width - noBtn.offsetWidth - 10;
+      }
+      if (desiredTop < 0) desiredTop = 10;
+      if (desiredTop + noBtn.offsetHeight > containerRect.height) {
+        desiredTop = containerRect.height - noBtn.offsetHeight - 10;
+      }
+      noBtn.style.left = desiredLeft + 'px';
+      noBtn.style.top = desiredTop + 'px';
+      noBtn.style.position = 'absolute';
+    }
+
+    // function to move No button to a random position inside container (respect boundaries)
+    function moveNoButtonRandomly() {
+      if (!buttonsContainer || !noBtn) return;
+      const containerRect = buttonsContainer.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      // get relative max left/top based on container dimensions
+      const maxLeft = Math.max(0, containerRect.width - btnRect.width);
+      const maxTop = Math.max(0, containerRect.height - btnRect.height);
+      // random positions (but avoid overlapping too much with Yes? but no requirement, just for fun not mandatory)
+      let randomLeft = Math.random() * maxLeft;
+      let randomTop = Math.random() * maxTop;
+      // little gentle boundary padding
+      randomLeft = Math.min(maxLeft, Math.max(0, randomLeft));
+      randomTop = Math.min(maxTop, Math.max(0, randomTop));
+      noBtn.style.left = randomLeft + 'px';
+      noBtn.style.top = randomTop + 'px';
+    }
+
+    // movement strategy: move every 0.55 seconds (playful, makes it impossible to click)
+    let moveInterval = setInterval(() => {
+      // Only move if the container exists and noBtn visible and not in success message freeze? 
+      // but we still can move even after yes? but we'll maybe stop moving after yes click for performance.
+      if (noBtn && buttonsContainer && !window._valentineSuccess) {
+        moveNoButtonRandomly();
+      }
+    }, 520);
+
+    // additional: also move when mouse moves near container for extra "dodge" effect
+    function handleMouseMoveForDodge(e) {
+      if (window._valentineSuccess) return;
+      if (!buttonsContainer || !noBtn) return;
+      const containerRect = buttonsContainer.getBoundingClientRect();
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+      const btnRect = noBtn.getBoundingClientRect();
+      // compute distance from button center
+      const btnCenterX = btnRect.left + btnRect.width / 2;
+      const btnCenterY = btnRect.top + btnRect.height / 2;
+      const distance = Math.hypot(mouseX - btnCenterX, mouseY - btnCenterY);
+      if (distance < 110) {
+        // dodge away: move to another random spot!
+        moveNoButtonRandomly();
+      }
+    }
+
+    document.addEventListener('mousemove', handleMouseMoveForDodge);
+    // also on touchmove for mobile devices (simple)
+    document.addEventListener('touchmove', (e) => {
+      if (window._valentineSuccess) return;
+      if (!buttonsContainer || !noBtn) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const containerRect = buttonsContainer.getBoundingClientRect();
+      const mouseX = touch.clientX;
+      const mouseY = touch.clientY;
+      const btnRect = noBtn.getBoundingClientRect();
+      const distance = Math.hypot(mouseX - (btnRect.left + btnRect.width/2), mouseY - (btnRect.top + btnRect.height/2));
+      if (distance < 110) {
+        moveNoButtonRandomly();
+      }
+    });
+
+    // initially set position after a short delay to allow layout
+    setTimeout(() => {
+      if (noBtn && buttonsContainer) {
+        initNoButtonPosition();
+      }
+    }, 100);
+    // also on window resize reposition button to avoid being out of bounds
+    function repositionOnResize() {
+      if (window._valentineSuccess) return;
+      if (!noBtn || !buttonsContainer) return;
+      const containerRect = buttonsContainer.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      let currentLeft = parseFloat(noBtn.style.left);
+      let currentTop = parseFloat(noBtn.style.top);
+      if (isNaN(currentLeft)) currentLeft = 0;
+      if (isNaN(currentTop)) currentTop = 0;
+      const maxLeft = containerRect.width - btnRect.width;
+      const maxTop = containerRect.height - btnRect.height;
+      let newLeft = Math.min(maxLeft, Math.max(0, currentLeft));
+      let newTop = Math.min(maxTop, Math.max(0, currentTop));
+      noBtn.style.left = newLeft + 'px';
+      noBtn.style.top = newTop + 'px';
+      if (containerRect.width <= 0 || containerRect.height <= 0) {
+        initNoButtonPosition();
+      }
+    }
+    window.addEventListener('resize', () => {
+      setTimeout(repositionOnResize, 80);
+    });
+
+    // ---------- YES BUTTON ACTION: LOVE EXPLOSION ----------
+    function createFloatingHearts() {
+      for (let i = 0; i < 48; i++) {
+        const heartSpan = document.createElement('div');
+        heartSpan.className = 'floating-heart';
+        const heartSymbols = ['❤️', '💖', '💗', '💘', '💝', '❤️‍🔥', '🌸', '🌹', '💕', '💞'];
+        heartSpan.innerHTML = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+        heartSpan.style.left = Math.random() * 100 + '%';
+        heartSpan.style.fontSize = (20 + Math.random() * 38) + 'px';
+        heartSpan.style.animationDuration = (3 + Math.random() * 5) + 's';
+        heartSpan.style.animationDelay = Math.random() * 1.5 + 's';
+        document.body.appendChild(heartSpan);
+        setTimeout(() => { if(heartSpan && heartSpan.remove) heartSpan.remove(); }, 7000);
+      }
+    }
+
+    function showerConfetti() {
+      // simple canvas confetti burst effect using basic method: 
+      for (let i=0; i<120; i++) {
+        const conf = document.createElement('div');
+        conf.style.position = 'fixed';
+        conf.style.width = '8px';
+        conf.style.height = '8px';
+        conf.style.background = `hsl(${Math.random() * 360}, 80%, 65%)`;
+        conf.style.left = Math.random() * window.innerWidth + 'px';
+        conf.style.top = '-10px';
+        conf.style.borderRadius = '50%';
+        conf.style.pointerEvents = 'none';
+        conf.style.zIndex = '999';
+        conf.style.opacity = '0.9';
+        conf.style.transform = `rotate(${Math.random()*360}deg)`;
+        document.body.appendChild(conf);
+        let posY = -10;
+        let vel = 2 + Math.random() * 5;
+        let drift = (Math.random() - 0.5) * 3;
+        const interval = setInterval(() => {
+          posY += vel;
+          let leftVal = parseFloat(conf.style.left);
+          conf.style.top = posY + 'px';
+          conf.style.left = (leftVal + drift) + 'px';
+          if (posY > window.innerHeight + 50) {
+            clearInterval(interval);
+            if(conf && conf.remove) conf.remove();
+          }
+        }, 20);
+        setTimeout(() => {
+          clearInterval(interval);
+          if(conf && conf.remove) conf.remove();
+        }, 5000);
+      }
+    }
+
+    yesBtn.addEventListener('click', () => {
+      if (window._valentineSuccess) return;
+      window._valentineSuccess = true;
+      // stop no button movement
+      clearInterval(moveInterval);
+      // freeze no button position, but also keep it not clickable
+      // change response message
+      responseDiv.classList.add('show-message');
+      responseDiv.innerHTML = "💞 Mera baby, meri jaan, mera laddu, mera buggu, humare mummy papa ki bahu. 💞 <br> 💘 Aap Mera sab Kuch ho or Aapko Manane ke liye mai Kuch bhi kar Sakta hun 💘 <br> I LOVE YOU SOO SOO SOOOO MUCH NEYANSH KI MUMMY JI <br> PLEASE MAANJAO NA BABU 🥺";
+      // change container slightly
+      const container = document.querySelector('.valentine-container');
+      container.style.boxShadow = "0 0 0 4px #ffb7c5, 0 20px 35px rgba(0,0,0,0.3)";
+      // disable mouse movement dodge
+      document.removeEventListener('mousemove', handleMouseMoveForDodge);
+      // trigger floating hearts & balloons extra
+      createFloatingHearts();
+      showerConfetti();
+      // also add extra balloons on canvas? already floating, just more hearts
+      for(let i=0;i<15;i++) {
+        setTimeout(() => {
+          const extraHeart = document.createElement('div');
+          extraHeart.className = 'floating-heart';
+          extraHeart.innerHTML = '💖';
+          extraHeart.style.left = Math.random() * 100 + '%';
+          extraHeart.style.fontSize = '32px';
+          extraHeart.style.animationDuration = '4s';
+          document.body.appendChild(extraHeart);
+          setTimeout(() => extraHeart.remove(), 5000);
+        }, i*100);
+      }
+      // change no button style slightly to show disabled permanently
+      noBtn.style.filter = 'grayscale(0.6)';
+      noBtn.style.opacity = '0.5';
+      noBtn.innerText = '❤️ LOVED ❤️';
+      // optional: disable yes button further double click, but fine
+      yesBtn.disabled = false; // keep but okay
+    });
+
+    // ensure on page load we set no button disabled attribute in addition
+    noBtn.disabled = true;
+    noBtn.style.cursor = 'default';
+
+    // Add little extra CSS balloon strings - done with canvas already.
+    // final fallback: for mobile avoid noBtn accidental tap bubble
+  })();
+</script>
+</body>
+</html>
